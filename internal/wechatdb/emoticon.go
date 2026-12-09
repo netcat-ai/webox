@@ -1,9 +1,11 @@
 package wechatdb
 
 import (
+	"bytes"
 	"crypto/aes"
 	"crypto/cipher"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -63,7 +65,7 @@ func (store *Store) ReadEmoticon(createTime int64, hash string) (*MediaFile, err
 	if len(data) == 0 || len(data) > maxEmoticonBytes+aes.BlockSize {
 		return nil, ErrImageDecode
 	}
-	if imageContentType(data) == "" {
+	if imageContentType(data) == "" && !bytes.HasPrefix(data, []byte("wxgf")) {
 		keys, err := imageKey(accountDir, filepath.Join(accountDir, "msg", "attach"))
 		if err != nil || len(data)%aes.BlockSize != 0 {
 			return nil, ErrImageDecode
@@ -76,6 +78,12 @@ func (store *Store) ReadEmoticon(createTime int64, hash string) (*MediaFile, err
 		data, err = unpadImage(data)
 		if err != nil {
 			return nil, ErrImageDecode
+		}
+	}
+	if bytes.HasPrefix(data, []byte("wxgf")) {
+		data, err = decodeEmoticonWXGF(data)
+		if err != nil {
+			return nil, fmt.Errorf("%w: %w", ErrImageDecode, err)
 		}
 	}
 	contentType := imageContentType(data)

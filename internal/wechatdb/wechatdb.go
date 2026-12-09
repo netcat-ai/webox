@@ -67,9 +67,11 @@ type Recipient struct {
 }
 
 type Contact struct {
-	RoomID   string `json:"roomid"`
-	Remark   string `json:"remark"`
-	Nickname string `json:"nickname,omitempty"`
+	RoomID    string `json:"roomid"`
+	Remark    string `json:"remark"`
+	Nickname  string `json:"nickname,omitempty"`
+	WeChatID  string `json:"wechat_id,omitempty"`
+	AvatarURL string `json:"avatar_url,omitempty"`
 }
 
 type AccountInfo struct {
@@ -395,7 +397,7 @@ func (store *Store) ResolveRecipient(raw, currentUserID string) (*Recipient, err
 }
 
 func contactsByRemarkFromDB(db *sql.DB, remark string) ([]Contact, error) {
-	return queryContacts(db, `SELECT username, remark, nick_name FROM contact
+	return queryContacts(db, `SELECT username, remark, nick_name, alias, big_head_url, small_head_url FROM contact
 		 WHERE delete_flag=0 AND remark=? ORDER BY username`, remark)
 }
 
@@ -408,12 +410,17 @@ func queryContacts(db *sql.DB, query string, argument string) ([]Contact, error)
 	contacts := make([]Contact, 0)
 	for rows.Next() {
 		var contact Contact
-		var storedRemark, nickname sql.NullString
-		if err := rows.Scan(&contact.RoomID, &storedRemark, &nickname); err != nil {
+		var storedRemark, nickname, alias, bigHeadURL, smallHeadURL sql.NullString
+		if err := rows.Scan(&contact.RoomID, &storedRemark, &nickname, &alias, &bigHeadURL, &smallHeadURL); err != nil {
 			return nil, err
 		}
 		contact.Remark = storedRemark.String
 		contact.Nickname = strings.TrimSpace(nickname.String)
+		contact.WeChatID = strings.TrimSpace(alias.String)
+		contact.AvatarURL = strings.TrimSpace(bigHeadURL.String)
+		if contact.AvatarURL == "" {
+			contact.AvatarURL = strings.TrimSpace(smallHeadURL.String)
+		}
 		contacts = append(contacts, contact)
 	}
 	return contacts, rows.Err()
@@ -438,7 +445,7 @@ func (store *Store) ContactsByRoomID(roomID string) ([]Contact, error) {
 	if !found {
 		return nil, errors.New("contact database not found")
 	}
-	return queryContacts(db, `SELECT username, remark, nick_name FROM contact
+	return queryContacts(db, `SELECT username, remark, nick_name, alias, big_head_url, small_head_url FROM contact
 		 WHERE delete_flag=0 AND username=? ORDER BY username`, roomID)
 }
 

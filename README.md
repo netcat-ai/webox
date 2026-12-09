@@ -65,7 +65,7 @@ Webox 提供以下 HTTP 接口：
 | `GET` | `/ilink/bot/media?roomid=...&sdkfileid=...&account_id=...` | 读取当前账号下已导出的入站图片文件 |
 | `POST` | `/ilink/bot/sendmessage` | 发送文本、图片和文件 |
 
-`contacts` 只接受 `remark` 或 `roomid` 其中一个条件做精确匹配，并返回未删除记录；`contacts` 数组保留重复备注，调用方可以据此拒绝不唯一的发送目标。
+`contacts` 只接受 `remark` 或 `roomid` 其中一个条件做精确匹配，并返回未删除记录；每条联系人返回 `roomid`、`remark`、`nickname`、`wechat_id` 和 `avatar_url`（缺失的资料省略）；头像优先使用大图，没有大图时使用小图。`contacts` 数组保留重复备注，调用方可以据此拒绝不唯一的发送目标。
 
 接收消息时提交已经完整持久化的游标；首次请求使用空字符串：
 
@@ -108,3 +108,5 @@ Webox 提供以下 HTTP 接口：
 - [SQLCipher](https://github.com/sqlcipher/sqlcipher)
 
 感谢 Xvfb、Openbox、x11vnc、noVNC、xdotool 等开源项目。
+
+联系人资料链路验证：`go run ./e2e/contact-profile` 使用合成加密联系人数据库和真实 HTTP handler，覆盖头像回退、空资料、删除状态与鉴权，不读取真实微信资料。
