@@ -12,7 +12,7 @@ COPY wecom ./wecom
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     mkdir -p /out && \
-    CGO_ENABLED=1 go build -trimpath -ldflags="-s -w -extldflags=-s" -o /out/weagent ./cmd/weagent
+    CGO_ENABLED=1 go build -trimpath -ldflags="-s -w -extldflags=-s" -o /out/ ./cmd/weagent ./cmd/webox-whatsnew
 
 FROM ${DEBIAN_RUNTIME_IMAGE} AS novnc-assets
 RUN apt-get update && \
@@ -80,7 +80,7 @@ RUN --mount=type=bind,source=docker/wechat,target=/tmp/wechat,ro \
 
 FROM ${WEBOX_RUNTIME_IMAGE} AS runtime
 
-COPY --from=build /out/weagent /webox/weagent/bin/weagent
+COPY --from=build /out/ /webox/weagent/bin/
 COPY docker/scripts/webox-identity.sh docker/scripts/entrypoint.sh /webox/weagent/bin/
 
 RUN chmod 755 /webox/weagent/bin/weagent /webox/weagent/bin/*.sh && \

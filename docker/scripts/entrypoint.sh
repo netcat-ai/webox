@@ -115,6 +115,10 @@ start_wechat() {
     echo "[entrypoint] bundled wechat binary is missing: $WECHAT_BIN" >&2
     exit 1
   fi
+  if [[ "$WECHAT_BIN" == "$WEBOX_ROOT/wechat/opt/wechat/wechat" ]]; then
+    gosu webox "$WEBOX_ROOT/weagent/bin/webox-whatsnew" "$WEBOX_ROOT/wechat/.webox-version" "$HOME" ||
+      echo "[entrypoint] could not initialize WeChat release notes" >&2
+  fi
   # Crashpad reports are telemetry and must not grow the persistent account volume.
   local crashinfo="${XDG_RUNTIME_DIR}/crashinfo"
   gosu webox mkdir -p "$HOME/.xwechat" "$crashinfo"
