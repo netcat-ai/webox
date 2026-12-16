@@ -18,10 +18,8 @@ import (
 )
 
 const (
-	keyValidationPeriod             = 30 * time.Second
-	mainWindowMissingGrace          = 15 * time.Second
-	postLoginOverlayDismissAttempts = 3
-	postLoginOverlayDismissInterval = time.Second
+	keyValidationPeriod    = 30 * time.Second
+	mainWindowMissingGrace = 15 * time.Second
 )
 
 type InitializationState int
@@ -154,9 +152,9 @@ func (state *State) InitializeIfReady() (InitializationState, error) {
 			return WaitingForLogin, err
 		}
 	}
-	if err := dismissPostLoginOverlay(); err != nil {
+	if wechatMainWindow() == "" {
 		_ = database.Close()
-		return WaitingForLogin, err
+		return WaitingForLogin, nil
 	}
 	if state.database != nil && state.database != database {
 		_ = state.database.Close()
@@ -190,22 +188,6 @@ func (state *State) acceptMainWindowObservation(visible, known bool, now time.Ti
 
 func (state *State) MarkUninitialized() {
 	state.initialized.Store(false)
-}
-
-func dismissPostLoginOverlay() error {
-	for attempt := range postLoginOverlayDismissAttempts {
-		if attempt != 0 {
-			time.Sleep(postLoginOverlayDismissInterval)
-		}
-		window := wechatMainWindow()
-		if window == "" {
-			return errors.New("wechat main window disappeared during post-login initialization")
-		}
-		if output, err := exec.Command("xdotool", "windowactivate", "--sync", window, "key", "--clearmodifiers", "Escape").CombinedOutput(); err != nil {
-			return fmt.Errorf("run xdotool for post-login overlay: %w: %s", err, strings.TrimSpace(string(output)))
-		}
-	}
-	return nil
 }
 
 func (state *State) RoomSessions(after int64) (map[string]int64, error) {

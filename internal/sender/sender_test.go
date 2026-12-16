@@ -13,11 +13,12 @@ func TestShellQuoteSingle(t *testing.T) {
 
 func TestOpenChatUsesFirstSearchResultWithoutCoordinateFocus(t *testing.T) {
 	script := openChatScript("query")
-	if !strings.Contains(script, "set_clip 'query'; paste_clip; sleep 1.8") ||
+	if !strings.Contains(script, "key --clearmodifiers ctrl+f") ||
+		!strings.Contains(script, "set_clip 'query'; paste_clip; sleep 1.8") ||
 		!strings.Contains(script, "key --clearmodifiers Return; sleep 1.5") {
 		t.Fatalf("unexpected script: %s", script)
 	}
-	for _, forbidden := range []string{"Down", "getwindowgeometry", "mousemove", "click"} {
+	for _, forbidden := range []string{"Escape", "Down", "getwindowgeometry", "mousemove", "click"} {
 		if strings.Contains(script, forbidden) {
 			t.Fatalf("script contains %q", forbidden)
 		}

@@ -173,7 +173,6 @@ func openChatScript(queryBase64 string) string {
 	return fmt.Sprintf(
 		`main_win="$(xdotool search --onlyvisible --class 'wechat' 2>/dev/null | tail -n1 || true)"; `+
 			`if [ -n "$main_win" ]; then win="$main_win"; xdotool windowactivate "$win"; xdotool windowraise "$win" 2>/dev/null || true; sleep 0.2; fi; `+
-			`xdotool key --clearmodifiers Escape; sleep 0.1; `+
 			`xdotool key --clearmodifiers ctrl+f; sleep 0.3; `+
 			`xdotool key --clearmodifiers ctrl+a BackSpace; sleep 0.2; `+
 			`set_clip %s; paste_clip; sleep 1.8; `+

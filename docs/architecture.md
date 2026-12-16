@@ -34,11 +34,12 @@ noVNC desktop
   -> scan the WeChat QR code or confirm the saved account
   -> initializer observes the main window
   -> extract and persist WeChat DB keys
-  -> dismiss post-login overlays while the API is not ready
+  -> confirm the main window is still visible
   -> expose ready=true from /healthz
 ```
 
 初始化循环不会解析 Xvfb framebuffer，也不会通过固定坐标点击登录按钮。未登录时它只记录一次提示并等待；首次登录、登录失效和已保存账号确认都由使用者在 noVNC 中处理。登录状态和提取出的数据库密钥持久化在 `/webox/state`。
+初始化只观察窗口。发送前直接使用 Ctrl+F 搜索会话，避免向微信主窗口发送会触发退出提示的 Esc。
 已经初始化后，UI 自动发送造成的主窗口短暂不可见不会立即撤销 `ready`；主窗口持续消失超过宽限期才视为退出登录。
 
 HTTP token 单独持久化。Webox 不再生成额外的 provider account ID；登录账号的稳定内部
