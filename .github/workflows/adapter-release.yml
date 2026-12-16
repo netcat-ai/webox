@@ -16,7 +16,6 @@ concurrency:
 
 env:
   IMAGE_NAME: ghcr.io/${{ github.repository }}
-  WEBOX_RUNTIME_IMAGE: ghcr.io/netcat-ai/webox@sha256:5cfe933926b7c8622293c770b4bc6883dfd3e2a5b20413d531062962a018907f
 
 jobs:
   release:
@@ -33,35 +32,37 @@ jobs:
           go test -race ./...
           go vet ./...
           go run ./e2e/contact-profile
+      - name: Download official WeChat package
+        run: scripts/download-wechat.sh
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Build and publish adapter with fixed runtime
+      - name: Build adapter candidate by digest
         id: build
         uses: docker/build-push-action@v7
         with:
           context: .
           platforms: linux/arm64
-          build-args: WEBOX_RUNTIME_IMAGE=${{ env.WEBOX_RUNTIME_IMAGE }}
-          tags: ${{ env.IMAGE_NAME }}:adapter-${{ github.sha }}
+          outputs: type=image,name=${{ env.IMAGE_NAME }},push-by-digest=true,name-canonical=true,push=true
+          tags: ${{ env.IMAGE_NAME }}
           labels: |
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
-          push: true
           provenance: mode=max
           sbom: true
           cache-from: type=gha,scope=webox-adapter-arm64
           cache-to: type=gha,mode=max,scope=webox-adapter-arm64
-      - name: Verify preserved WeChat version
+      - name: Verify WeChat login screen and publish adapter tag
         env:
           IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
         run: |
           set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zbar-tools
           image="${IMAGE_NAME}@${IMAGE_DIGEST}"
-          docker pull "$image"
-          version="$(docker run --rm --entrypoint cat "$image" /webox/wechat/.webox-version)"
-          test "$version" = '4.1.1.8'
-          printf 'Image: `%s`\n\nWeChat: `%s`\n' "$image" "$version" >> "$GITHUB_STEP_SUMMARY"
+          scripts/check-wechat-login.sh "$image" "$WECHAT_VERSION"
+          docker buildx imagetools create --tag "${IMAGE_NAME}:adapter-${GITHUB_SHA}" "$image"
+          echo "Image $image" >> "$GITHUB_STEP_SUMMARY"

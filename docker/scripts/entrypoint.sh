@@ -18,8 +18,9 @@ if [ ! -e "$ownership_marker" ]; then
   chown -R webox:webox "$WEBOX_STATE_DIR" "$XDG_RUNTIME_DIR"
   gosu webox touch "$ownership_marker"
 else
-  chown webox:webox "$WEBOX_STATE_DIR" "$XDG_RUNTIME_DIR" "$WEBOX_XVFB_FBDIR" "$HOME"
+  chown webox:webox "$WEBOX_STATE_DIR" "$XDG_RUNTIME_DIR" "$HOME"
 fi
+chown webox:webox "$WEBOX_XVFB_FBDIR"
 chmod 700 "$XDG_RUNTIME_DIR"
 
 "${WEBOX_ROOT}/weagent/bin/webox-identity.sh"
@@ -66,7 +67,10 @@ wait_critical() {
 }
 
 start_display() {
-  Xvfb "$DISPLAY" -screen 0 "${WEBOX_SCREEN:-1280x800x24}" -fbdir "$WEBOX_XVFB_FBDIR" -nolisten tcp &
+  install -d -m 1777 /tmp/.X11-unix
+  # WeChat's MIT-SHM probe creates a private segment. Xvfb needs the same UID
+  # to attach without CAP_IPC_OWNER, or the login window can freeze on frame one.
+  gosu webox Xvfb "$DISPLAY" -screen 0 "${WEBOX_SCREEN:-1280x800x24}" -fbdir "$WEBOX_XVFB_FBDIR" -nolisten tcp &
   register_critical xvfb "$!"
   sleep 1
 
