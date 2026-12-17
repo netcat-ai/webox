@@ -1,4 +1,11 @@
-# Webox
+# Webox（已停止维护）
+
+> [!IMPORTANT]
+> Linux 微信渠道已迁移至 [fishioon/aicat-wechat-linux](https://github.com/fishioon/aicat-wechat-linux)。请在新仓库查看[安装与使用说明](https://github.com/fishioon/aicat-wechat-linux#使用)或[反馈问题](https://github.com/fishioon/aicat-wechat-linux/issues)。
+>
+> 新版通过 Apple container 运行微信，在 AICat 中启用 `@aicat/wechat-linux` 即可接入。依赖旧版 Docker 服务或 HTTP API 的程序需要调整接入方式。
+
+## 旧版说明（仅供查阅）
 
 在 Docker 中运行 Linux 微信，并把消息投影成供本地自动化程序使用的统一游标接口。
 消息由真实微信客户端收发；Webox 不修改微信，也不代理微信流量。
